@@ -1,0 +1,74 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.10", "3.12"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: JSON files parse
+        run: |
+          python3 - <<'EOF'
+          import json, pathlib, sys
+          bad = 0
+          for p in sorted(pathlib.Path(".").rglob("*.json")):
+              if ".git" in p.parts:
+                  continue
+              try:
+                  json.loads(p.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  print(f"{p}: {exc}")
+                  bad += 1
+          sys.exit(1 if bad else 0)
+          EOF
+
+      - name: Markdown relative links resolve
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+          link = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+          bad = 0
+          for md in sorted(pathlib.Path(".").rglob("*.md")):
+              # Templates link to where they are copied in a vault, not to the repo.
+              if ".git" in md.parts or "templates" in md.parts:
+                  continue
+              fenced = False
+              for n, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
+                  if line.lstrip().startswith(("```", "~~~")):
+                      fenced = not fenced
+                      continue
+                  if fenced:
+                      continue
+                  for target in link.findall(re.sub(r"`[^`]*`", "", line)):
+                      if re.match(r"[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("#"):
+                          continue
+                      path = target.split("#", 1)[0]
+                      if not (md.parent / path).exists():
+                          print(f"{md}:{n}: broken link {target}")
+                          bad += 1
+          sys.exit(1 if bad else 0)
+          EOF

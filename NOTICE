@@ -1,0 +1,23 @@
+Pheidias
+Copyright (c) 2026 oselcukk
+Licensed under the MIT License (see LICENSE).
+
+Parts of this repository are derived from Avenox skills
+(https://github.com/avenoxai/avenoxskills, commit 18e74b8), licensed under
+the MIT License:
+
+  Copyright (c) 2026 Avenox
+
+Derived parts:
+
+- skills/limit/ (the limit skill and scripts/limit.py), from Avenox's limit skill.
+- skills/pheidias/references/briefs.md, section "Brief shape per model",
+  from the brief shapes in Avenox's fable-orchestration skill.
+- skills/pheidias/references/image.md, from the image generation sections of
+  Avenox's codex-fleet skill.
+- skills/pheidias/references/providers/codex.md, from Avenox's codex-fleet skill.
+- skills/pheidias/references/fleet.md, the fleet rules (section "Running a
+  fleet"), from Avenox's codex-fleet skill.
+
+These parts have been modified. The Avenox copyright notice and the MIT
+permission notice apply to them as stated in the upstream LICENSE.
