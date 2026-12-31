@@ -126,7 +126,7 @@ mode B lanes run as background processes. See
 
 ## Status
 
-Version 0.1.0. Parts are documented but not yet tested, and are marked so in
+Version 0.1.1. Parts are documented but not yet tested, and are marked so in
 the files. In short:
 
 - the Gemini (agy) column of the tier mapping;

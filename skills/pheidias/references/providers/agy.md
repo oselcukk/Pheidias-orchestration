@@ -58,10 +58,12 @@ writes its report; its first-open trust question is described in
 
 ## Claude models through agy (fallback only)
 
-A Claude ID from the tier table maps to the agy ID `<id>-<effort>`:
+A Claude ID maps to the agy ID `<id>-<effort>`:
 `claude-opus-5-5` at medium effort is `--model claude-opus-5-5-medium`
 (tested). Effort is part of the model ID, so heighliner omits `--effort` for
 these IDs ([providers/agy.json](../../providers/agy.json)).
+agy does not offer `claude-opus-5-6` yet (checked 2026-12-31), so the Opus
+fallback through agy stays on `claude-opus-5-5`.
 The Claude and GPT models agy offers can change; check with `agy models`.
 
 ## Resuming a discussion lane

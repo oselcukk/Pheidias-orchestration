@@ -3,6 +3,13 @@
 All notable changes to this project are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-31
+
+### Changed
+
+- The standard Claude tier is now `claude-opus-5-6`. The Opus fallback through
+  agy stays on `claude-opus-5-5`, which is what agy offers.
+
 ## [0.1.0] - 2026-12-01
 
 First release.

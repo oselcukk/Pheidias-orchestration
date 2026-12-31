@@ -57,7 +57,7 @@ uses the bulk shape, and any model asked for a second opinion uses the peer shap
 
 | Model | Shape |
 |---|---|
-| `claude-opus-5-5`, `claude-fable-5-2` | goal-first |
+| `claude-opus-5-6`, `claude-fable-5-2` | goal-first |
 | `claude-sonnet-5-5` | scoped |
 | `claude-haiku-5-5`, `gpt-6-luna`; any model on class 3 | bulk |
 | `gpt-6.2-sol`, `gpt-6.1-terra`, `gemini-4-hydrogen`, `gemini-4-neon`, opencode free models; `gpt-6.2-astra` when doing work | step-by-step |

@@ -86,7 +86,7 @@ the provider column; uninstalled providers are skipped, and installed providers 
 |---|---|---|---|
 | bulk | `claude-haiku-5-5` | `gpt-6-luna` | `gemini-4-hydrogen` (shared with fast) |
 | fast | `claude-sonnet-5-5` | `gpt-6.1-terra` | `gemini-4-hydrogen` |
-| standard | `claude-opus-5-5` | `gpt-6.2-sol` | `gemini-4-neon` |
+| standard | `claude-opus-5-6` | `gpt-6.2-sol` | `gemini-4-neon` |
 | top | `claude-fable-5-2` | `gpt-6.2-astra` | `gemini-4-neon` · high (fixed; the class's effort does not apply) |
 
 **Classes.**
