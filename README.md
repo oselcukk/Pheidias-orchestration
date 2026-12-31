@@ -121,20 +121,20 @@ lane under the job folder, and offers `check`, `ls`, `wait`, `resume`,
 
 Mode C needs Herdr: herdr-core, whose CLI is `hc` (Apache-2.0, as reported by
 `hc --licenses`). It is a separate tool and is not included here. Without it,
-mode B lanes run as background processes. See
+or when the chef runs outside it (such as in the Claude desktop app), mode B
+lanes run as background processes. See
 [herdr.md](skills/pheidias/references/herdr.md).
 
 ## Status
 
-Version 0.1.1. Parts are documented but not yet tested, and are marked so in
+Version 0.2.0. Parts are documented but not yet tested, and are marked so in
 the files. In short:
 
 - the Gemini (agy) column of the tier mapping;
 - the Codex and agy chef adapters (their sub-agent tools);
 - opencode as a provider, as a whole;
 - some provider details, such as resuming a Claude lane by session ID;
-- folder trust at install, mode B lanes without Herdr, `/compact` in a mode C
-  lane, and the machine settings block of the local layer.
+- folder trust at install, `/compact` in a mode C lane, and the machine settings block of the local layer.
 
 Model names change often. Check the tier mapping in
 [SKILL.md](skills/pheidias/SKILL.md) against your providers before use.

@@ -16,7 +16,7 @@ per-lane files under the job folder. *Local layer*: `PHEIDIAS.local.md`.
 *Tier*: a provider-neutral capability level; *class*: a type of work mapped to
 a role, tier, and effort level. *Gate*: a check a result must pass.
 *heighliner*: the launcher for mode B and mode C lanes; *Herdr*: an optional
-agent-aware terminal workspace.
+agent-aware terminal workspace, used only when the chef itself runs in it.
 
 ## Before anything else
 

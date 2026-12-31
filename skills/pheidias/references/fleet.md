@@ -26,6 +26,22 @@ and opens its own sub-agents. No file is written per chef–provider pair.
 
 Agree on the mode with the user at the start (SKILL.md, Flow).
 
+**Where lanes run.** Lanes follow the chef; heighliner decides, the chef does
+not have to:
+
+| Chef runs in | Local mode B lane | Mode C lane | Remote lane |
+|---|---|---|---|
+| a Herdr terminal | a Herdr terminal | a Herdr terminal | the remote machine's Herdr |
+| anything else (the Claude desktop app, a plain terminal, an IDE) | a background process | refused | the remote machine's Herdr |
+
+heighliner knows it is in Herdr by `HC_TERMINAL_ID`; an installed `hc` alone
+does not count, and `CLAUDE_CODE_ENTRYPOINT=claude-desktop` always means the
+desktop app. Everything except watching and steering is the same in both:
+other providers, parallel lanes, worktrees, quota, reports, `wait`, `resume`.
+Outside Herdr, do long work on another provider as mode B lanes, split into
+bounded pieces. `launch --runner herdr` or `--runner background` overrides the
+choice for one local lane, only when the user asks for it.
+
 **Discussion lane (mode B exception).** A discussion lane is a mode B lane
 with `role: "peer"`, asked for an opinion, an idea, or feedback. Continue its
 session with `heighliner resume`
@@ -150,7 +166,8 @@ takes it as a filter). A lane name found in two jobs needs `--job` too.
   `--confirm-permission` (the user approved the bypass permission mode),
   `--confirm-vault` (the user approved starting this lane in the vault;
   [herdr.md](herdr.md#where-it-starts) says when it is needed),
-  `--accept-overlap` (the chef resolved an OWNS overlap with a live lane), and
+  `--accept-overlap` (the chef resolved an OWNS overlap with a live lane),
+  `--runner herdr|background` (Where lanes run, above), and
   `--keep-awake yes|no` (Sleep inhibition below). A refusal that needs the
   user, such as a missing `--confirm-vault`, comes before the pre-check, so no
   quota is read for a refused lane.

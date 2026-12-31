@@ -45,7 +45,7 @@ from pathlib import Path
 SKILLS = ("pheidias", "limit")
 MANIFEST = ".pheidias-manifest.json"
 MANIFEST_SCHEMA = 1
-DEFAULT_VERSION = "0.1.1"
+DEFAULT_VERSION = "0.2.0"
 SKIP_DIRS = {"__pycache__", "_tmp", ".git"}
 SKIP_FILES = {".DS_Store", MANIFEST}
 READ_ONLY_TOOLS = {

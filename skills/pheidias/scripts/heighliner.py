@@ -1044,6 +1044,37 @@ def hc_path() -> str | None:
     return shutil.which("hc")
 
 
+def chef_in_herdr() -> bool:
+    """True when the chef itself runs in a Herdr terminal. Herdr sets
+    HC_TERMINAL_ID in its terminals; an installed `hc` alone says nothing. The
+    Claude desktop app is never in Herdr, even if it inherited the variable."""
+    if os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "claude-desktop":
+        return False
+    return bool(os.environ.get("HC_TERMINAL_ID"))
+
+
+def pick_runner(mode: str, machine: str, choice: str | None = None) -> str:
+    """"herdr" or "background" (fleet.md, Where lanes run). Lanes follow the
+    chef: Herdr inside Herdr, background processes elsewhere. `choice` is
+    --runner; a remote lane always runs in the remote machine's Herdr."""
+    if machine != "local":
+        if choice == "background":
+            raise HeighlinerError("a remote lane runs through hc --on: --runner background "
+                                  "is for local lanes")
+        if not hc_path():
+            raise HeighlinerError("a remote lane runs through hc --on; hc is not on PATH")
+        return "herdr"
+    if choice == "herdr" and not hc_path():
+        raise HeighlinerError("--runner herdr needs Herdr; hc is not on PATH")
+    runner = choice or ("herdr" if hc_path() and chef_in_herdr() else "background")
+    if mode == "C" and runner != "herdr":
+        if not hc_path():
+            raise HeighlinerError("mode C needs Herdr; hc is not on PATH")
+        raise HeighlinerError("mode C needs Herdr and this chef does not run in it: use a mode B "
+                              "lane, or pass --runner herdr if the user asked for a Herdr terminal")
+    return runner
+
+
 def hc_json(args: list[str]) -> Any:
     try:
         proc = subprocess.run(["hc", *args, "--json"], capture_output=True, text=True,
@@ -1400,7 +1431,9 @@ def precheck(ctx: Context, *, provider: dict[str, Any] | None, machine: str = "l
         results.append(login_check(name, where, block))
         results.append(quota)
     if hc_path():
-        results.append(CheckResult("hc", OK, hc_path() or ""))
+        where_run = ("" if machine != "local" or chef_in_herdr()
+                     else "; the chef is not in Herdr: local lanes run as background processes")
+        results.append(CheckResult("hc", OK, f"{hc_path()}{where_run}"))
     elif mode == "C":
         results.append(CheckResult("hc", FAIL, "mode C needs Herdr (hc not on PATH)"))
     else:
@@ -1767,22 +1800,18 @@ def wait_for_pid_file(host: Host, path: str, seconds: float = 10.0) -> int | Non
     return None
 
 
-def start_lane_process(ctx: Context, lane: Lane, cmd: Command, cwd: str) -> None:
-    """Start through Herdr when present, else as a background process (mode B)."""
+def start_lane_process(ctx: Context, lane: Lane, cmd: Command, cwd: str,
+                       runner: str) -> None:
+    """Start in a Herdr terminal or as a background process (pick_runner)."""
     mode = lane.data["mode"]
     machine = lane.data["machine"]
     host = host_for(machine)
-    use_hc = bool(hc_path())
-    if mode == "C" and not use_hc:
-        raise HeighlinerError("mode C needs Herdr; hc is not on PATH")
-    if machine != "local" and not use_hc:
-        raise HeighlinerError("a remote lane runs through hc --on; hc is not on PATH")
     # A turn's files start empty: a stale last message is never taken for a report.
     for key in ("exit_file", "pid_file", "last_message_file"):
         if lane.data.get(key):
             host.remove(lane.data[key])
     lane.data["pid"] = None
-    if use_hc:
+    if runner == "herdr":
         argv = wrapped_argv(cmd, mode=mode, lane=lane, tee=True)
         outlive = mode == "C" or machine != "local"
         lane.data["terminal"] = hc_run(name=lane.name, cwd=cwd, machine=machine,
@@ -1903,6 +1932,8 @@ def cmd_launch(ctx: Context, args: argparse.Namespace) -> int:
         if awake is None:
             raise HeighlinerError("keep_awake is not set for this job: ask the user once, then "
                                   "pass --keep-awake yes or --keep-awake no")
+
+    runner = pick_runner(mode, machine, args.runner)
 
     # Pre-check (quota read once per wave: cached in the job folder).
     job_dir.mkdir(parents=True, exist_ok=True)
@@ -2119,7 +2150,7 @@ def cmd_launch(ctx: Context, args: argparse.Namespace) -> int:
             # questions and heighliner's own files live there.
             lane.data["read_only_check"] = tree_snapshot(host, wt or top, [job_on_host])
             lane.save()
-        start_lane_process(ctx, lane, cmd, cwd)
+        start_lane_process(ctx, lane, cmd, cwd, runner)
     except (HeighlinerError, subprocess.TimeoutExpired, OSError) as exc:
         remove_secrets(lane)
         lane.data.update(state="failed", updated_at=now_iso())
@@ -2715,6 +2746,7 @@ def cmd_resume(ctx: Context, args: argparse.Namespace) -> int:
                                message=message, workdir=Path(d["cwd"]),
                                output_file=Path(last) if last else None,
                                extra_dirs=resume_dirs(d))
+    runner = pick_runner(d["mode"], d.get("machine", "local"))
     host = host_for(d.get("machine", "local"))
     turn = int(d.get("turns") or 1)
     archive_report(lane, host, turn)
@@ -2731,7 +2763,7 @@ def cmd_resume(ctx: Context, args: argparse.Namespace) -> int:
              or d.get("last_touched_by"), time_limit_alerted=False,
              log_offset=host.size(d["log"]), command=redact(cmd.argv, message))
     try:
-        start_lane_process(ctx, lane, cmd, d["cwd"])
+        start_lane_process(ctx, lane, cmd, d["cwd"], runner)
     except (HeighlinerError, subprocess.TimeoutExpired, OSError) as exc:
         d.update(state="failed", updated_at=now_iso())
         lane.save()
@@ -3121,6 +3153,9 @@ def make_parser() -> argparse.ArgumentParser:
                    help="the user approved starting this lane inside the vault")
     p.add_argument("--accept-overlap", action="store_true",
                    help="the chef resolved an OWNS overlap with a live lane")
+    p.add_argument("--runner", choices=("herdr", "background"),
+                   help="where a local lane runs (default: Herdr when the chef runs in "
+                        "Herdr, else a background process)")
     p.add_argument("--keep-awake", choices=("yes", "no"),
                    help="the user's answer for this job when the local layer does not decide")
 

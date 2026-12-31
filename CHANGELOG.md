@@ -3,6 +3,22 @@
 All notable changes to this project are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-31
+
+### Changed
+
+- Lanes follow the chef. A mode B lane opens in a Herdr terminal only when the
+  chef itself runs in Herdr; from the Claude desktop app or a plain terminal it
+  runs as a background process, even if `hc` is installed. Remote lanes still
+  run in the remote machine's Herdr.
+- A mode C lane from a chef outside Herdr is refused unless `--runner herdr` is
+  given.
+
+### Added
+
+- `heighliner launch --runner herdr|background` overrides the choice for one
+  local lane.
+
 ## [0.1.1] - 2026-12-31
 
 ### Changed

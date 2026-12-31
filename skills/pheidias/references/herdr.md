@@ -4,8 +4,8 @@ Herdr runs programs and agents in persistent terminals; its CLI is `hc`.
 Here, Herdr refers to the agent-aware workspace behind `hc` (herdr-core), not the
 older terminal multiplexer of the same name. Users can attach to a terminal,
 read it, and take it over. Pheidias uses it for two modes
-([fleet.md](fleet.md)): a mode B lane may run in a Herdr terminal, and a mode C
-lane always does. This file covers mode C and the `hc` rules shared by both.
+([fleet.md](fleet.md)): a mode B lane runs in a Herdr terminal when the
+chef itself does, and a mode C lane always does. This file covers mode C and the `hc` rules shared by both.
 See [fleet.md](fleet.md) for lane records, states, permissions, worktrees,
 questions, and closing, and [machines.md](machines.md) for work across machines.
 
@@ -156,7 +156,10 @@ lane instead.
 
 ## Without Herdr
 
-If Herdr is not installed, a mode B lane runs as a background process with
-`.log`, `.pid` and `.exit` files beside it. Mode C needs Herdr. Not yet tested.
+If Herdr is not installed, or the chef does not run in it (for example in the
+Claude desktop app; [fleet.md](fleet.md#modes), Where lanes run), a mode B lane
+runs as a background process with `.log`, `.pid` and `.exit` files beside it.
+Mode C needs Herdr: from a chef outside it, heighliner refuses unless the user
+asked for a Herdr terminal (`--runner herdr`).
 Questions then reach the chef only through `questions.md`
 ([fleet.md](fleet.md#questions)).

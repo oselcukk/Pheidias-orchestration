@@ -85,7 +85,7 @@ class InstallTest(InstallTestBase):
 
     def test_version_default(self):
         (self.source / "VERSION").unlink()
-        self.assertEqual(install.read_version(self.source), "0.1.1")
+        self.assertEqual(install.read_version(self.source), "0.2.0")
 
     def test_reinstall_is_idempotent(self):
         self.run_installer()

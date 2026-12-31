@@ -512,6 +512,8 @@ class InstalledCopyTest(unittest.TestCase):
                "TMPDIR": str(self.root), "PHEIDIAS_CHEF_PROVIDER": "claude",
                "FAKE_ARGS": str(self.args_file), "FAKE_HC_LOG": str(self.hc_log),
                "FAKE_REPORT": str(self.job_dir / "reports" / "lane-a.md"), **self.git_env}
+        if self.hc:         # the chef runs in a Herdr terminal
+            env["HC_TERMINAL_ID"] = "t1"
         env.update(self.extra_env)
         env.update(extra)
         return env
@@ -822,6 +824,47 @@ class HerdrModeTests(InstalledCopyTest):
                           "--keep-awake", "no")
         self.assertEqual(res.returncode, 2)
         self.assertIn("--confirm-vault", res.stderr)
+
+    def hc_runs(self):
+        log = self.hc_log.read_text() if self.hc_log.exists() else ""
+        return [line for line in log.splitlines() if line.startswith("run ")]
+
+    def test_chef_outside_herdr_runs_in_background(self):
+        self.launch(env=self.env(HC_TERMINAL_ID=""))
+        reg = self.registry()
+        self.assertEqual((reg["terminal"], reg["runner"]), (None, "background"))
+        self.assertEqual(self.wait(env=self.env(HC_TERMINAL_ID="")).returncode, 0)
+        self.assertEqual(self.hc_runs(), [])
+
+    def test_desktop_app_wins_over_an_inherited_terminal_id(self):
+        self.launch(env=self.env(CLAUDE_CODE_ENTRYPOINT="claude-desktop"))
+        self.assertEqual(self.registry()["runner"], "background")
+        self.assertEqual(self.hc_runs(), [])
+
+    def test_runner_flag_overrides_where_the_chef_runs(self):
+        self.launch("--runner", "herdr", env=self.env(HC_TERMINAL_ID=""))
+        self.assertEqual(self.registry()["runner"], "herdr")
+
+    def test_runner_flag_background_inside_herdr(self):
+        self.launch("--runner", "background")
+        self.assertEqual(self.registry()["runner"], "background")
+
+    def test_mode_c_outside_herdr_needs_the_runner_flag(self):
+        env = self.env(HC_TERMINAL_ID="")
+        res = self.run_hl("launch", str(self.write_record(mode="C")), "--keep-awake", "no", env=env)
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("--runner herdr", res.stderr)
+        self.assertFalse((self.job_dir / "lanes" / "lane-a.json").exists())
+        self.launch("--runner", "herdr", env=env, mode="C")
+        self.assertEqual(self.registry()["runner"], "herdr")
+
+    def test_remote_lanes_use_herdr_from_anywhere(self):
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_ENTRYPOINT": "claude-desktop"}), \
+                mock.patch.object(hl, "hc_path", return_value="/x/hc"):
+            self.assertEqual(hl.pick_runner("B", "box"), "herdr")
+            self.assertEqual(hl.pick_runner("C", "box"), "herdr")
+            with self.assertRaises(hl.HeighlinerError):
+                hl.pick_runner("B", "box", "background")
 
     def test_ls_lists_unregistered_agents(self):
         res = self.run_hl("ls")
